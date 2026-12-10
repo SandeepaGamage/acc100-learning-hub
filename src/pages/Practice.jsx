@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useProgress } from '../lib/progress.jsx';
 import { ALL_QUESTIONS, Q_BY_ID, TOPICS, shuffle } from '../data/curriculum.js';
 import { FLASHCARDS, DECKS } from '../data/flashcards.js';
-import { buildQueue, isDue, INTERVALS } from '../lib/srs.js';
+import { buildQueue, isDue } from '../lib/srs.js';
 import { QuizRunner, checkAnswer, correctText } from '../components/Quiz.jsx';
 import { Inline } from '../components/RichText.jsx';
 import { topicStats } from './Home.jsx';
@@ -12,42 +12,61 @@ import { ClassifyWidget, BuildIS, BuildBS } from '../components/widgets/Sorter.j
 import { DiscountCalc, AdjustPractice, ScenarioExplorer } from '../components/widgets/Tools.jsx';
 import { LedgerViewer } from '../components/Accounting.jsx';
 
-// ------------------------------------------------------------------ Practice & quizzes
+// ------------------------------------------------------------------ Practice hub
+export function PracticeHub() {
+  const { state } = useProgress();
+  const due = FLASHCARDS.filter((c) => isDue(state.cards[c.id])).length;
+  const mistakes = new Set(state.mistakes.map((m) => m.qid)).size;
+  const items = [
+    { to: '/quiz', title: 'Quick quiz', text: '10 questions with an explanation after each one.' },
+    { to: '/flashcards', title: 'Flashcards', text: due ? `${due} cards to review.` : 'Review terms, rules and formulas.' },
+    { to: '/simulators', title: 'Simulators', text: 'Try debits, credits and journal entries yourself.' },
+    { to: '/exam', title: 'Mock exam', text: '25 questions, then a result by topic.' },
+  ];
+  return (
+    <div className="page narrow">
+      <h1>Practice</h1>
+      <p className="lead">Pick one. If you are new, start with the quick quiz.</p>
+      <div className="choice-grid">
+        {items.map((i) => <Link key={i.to} to={i.to} className="choice"><b>{i.title}</b><span>{i.text}</span></Link>)}
+      </div>
+      {mistakes > 0 && <p className="tip">You have {mistakes} question{mistakes > 1 ? 's' : ''} you got wrong before. <Link to="/quiz?topic=mistakes">Try them again →</Link></p>}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Quiz
 export function Practice() {
   const { state } = useProgress();
   const [params, setParams] = useSearchParams();
-  const [mode, setMode] = useState(params.get('topic') ? 'topic' : 'mixed');
-  const [topic, setTopic] = useState(params.get('topic') || 'drcr');
-  const [diff, setDiff] = useState(0);
+  const [choice, setChoice] = useState(params.get('topic') || 'mixed');
   const [seed, setSeed] = useState(0);
   const weak = topicStats(state).filter((t) => t.acc < 0.7).map((t) => t.topic);
   const mistakeIds = [...new Set(state.mistakes.map((m) => m.qid))].filter((id) => Q_BY_ID[id]);
 
   const questions = useMemo(() => {
     let pool = ALL_QUESTIONS;
-    if (mode === 'topic') pool = pool.filter((q) => q.topic === topic);
-    if (mode === 'weak') pool = pool.filter((q) => weak.includes(q.topic));
-    if (mode === 'mistakes') pool = mistakeIds.map((id) => Q_BY_ID[id]).filter((q) => !state.answers[q.id]?.lastCorrect);
-    if (diff) pool = pool.filter((q) => (q.diff || 2) === diff);
+    if (choice === 'weak') pool = pool.filter((q) => weak.includes(q.topic));
+    else if (choice === 'mistakes') pool = mistakeIds.map((id) => Q_BY_ID[id]).filter((q) => !state.answers[q.id]?.lastCorrect);
+    else if (choice !== 'mixed') pool = pool.filter((q) => q.topic === choice);
     return shuffle(pool).slice(0, 10);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, topic, diff, seed]);
+  }, [choice, seed]);
 
+  const pick = (v) => { setChoice(v); setParams(v === 'mixed' ? {} : { topic: v }); setSeed(seed + 1); };
   return (
-    <div className="page">
-      <h1>Practice & quizzes</h1>
-      <p className="lead">{ALL_QUESTIONS.length} questions in 6 formats: multiple choice, true/false, fill in the blank, matching, calculations and scenarios. Every answer comes with an explanation; wrong answers offer “Try again” and “Try a similar question”.</p>
-      <div className="card row gap wrap">
-        <label>Mode <select value={mode} onChange={(e) => { setMode(e.target.value); setSeed(seed + 1); }}>
-          <option value="mixed">Mixed – all topics</option><option value="topic">One topic</option>
-          <option value="weak" disabled={!weak.length}>My weak topics {weak.length ? `(${weak.length})` : '(none yet)'}</option>
-          <option value="mistakes" disabled={!mistakeIds.length}>Review my mistakes {mistakeIds.length ? `(${mistakeIds.length})` : '(none yet)'}</option>
-        </select></label>
-        {mode === 'topic' && <label>Topic <select value={topic} onChange={(e) => { setTopic(e.target.value); setParams({ topic: e.target.value }); setSeed(seed + 1); }}>{Object.entries(TOPICS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}
-        <label>Difficulty <select value={diff} onChange={(e) => { setDiff(+e.target.value); setSeed(seed + 1); }}><option value={0}>Any</option><option value={1}>Easy</option><option value={2}>Intermediate</option><option value={3}>Hard</option></select></label>
-        <button className="btn" onClick={() => setSeed(seed + 1)}>New set</button>
-      </div>
-      <QuizRunner key={`${mode}-${topic}-${diff}-${seed}`} questions={questions} title={mode === 'topic' ? TOPICS[topic] : { mixed: 'Mixed practice', weak: 'Weak topics', mistakes: 'Mistake review' }[mode]} onFinish={() => setSeed(seed + 1)} />
+    <div className="page narrow">
+      <div className="crumbs"><Link to="/practice">← Practice</Link></div>
+      <h1>Quick quiz</h1>
+      <label className="block-label">What do you want to practise?
+        <select value={choice} onChange={(e) => pick(e.target.value)}>
+          <option value="mixed">A mix of everything</option>
+          {weak.length > 0 && <option value="weak">My weak topics</option>}
+          {mistakeIds.length > 0 && <option value="mistakes">Questions I got wrong</option>}
+          {Object.entries(TOPICS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </label>
+      <QuizRunner key={`${choice}-${seed}`} questions={questions} onFinish={() => setSeed(seed + 1)} />
     </div>
   );
 }
@@ -74,18 +93,15 @@ export function Flashcards() {
       return rest;
     });
   };
-  const due = cards.filter((c) => isDue(state.cards[c.id])).length;
-  const boxes = [0, 1, 2, 3, 4, 5].map((b) => cards.filter((c) => (state.cards[c.id]?.box || 0) === b && state.cards[c.id]).length);
   return (
-    <div className="page">
+    <div className="page narrow">
+      <div className="crumbs"><Link to="/practice">← Practice</Link></div>
       <h1>Flashcards</h1>
-      <p className="lead">{FLASHCARDS.length} cards: terms, formulas, debit/credit rules and facts from your assignment. Cards you mark <b>Difficult</b> come back after two cards and again in a minute; <b>Need more practice</b> comes back at the end of the session; <b>Understood</b> is spaced out to {INTERVALS.join(', ')} days.</p>
-      <div className="card row gap wrap">
-        <label>Deck <select value={deck} onChange={(e) => { setDeck(e.target.value); start(e.target.value, onlyDue); }}><option value="all">All decks</option>{DECKS.map((d) => <option key={d}>{d}</option>)}</select></label>
-        <label className="check-label"><input type="checkbox" checked={onlyDue} onChange={(e) => { setOnlyDue(e.target.checked); start(deck, e.target.checked); }} /> Only cards that are due ({due})</label>
-        <button className="btn" onClick={() => start()}>Restart session</button>
-        <span className="muted small">Reviewed this session: {reviewed}</span>
-      </div>
+      <p className="lead">Tap the card to see the answer, then say how well you knew it. Cards you find difficult come back sooner.</p>
+      <label className="block-label">Cards about
+        <select value={deck} onChange={(e) => { setDeck(e.target.value); start(e.target.value, onlyDue); }}><option value="all">Everything</option>{DECKS.map((d) => <option key={d}>{d}</option>)}</select>
+      </label>
+      <p className="muted small">Reviewed this session: {reviewed}</p>
       {card ? (
         <div className="fc-wrap">
           <button type="button" className={`flashcard ${flip ? 'flipped' : ''}`} onClick={() => setFlip(!flip)} aria-label="Flip card">
@@ -95,15 +111,14 @@ export function Flashcards() {
           </button>
           {flip && <div className="row gap center">
             <button className="btn bad" onClick={() => doRate('difficult')}>Difficult</button>
-            <button className="btn warn" onClick={() => doRate('practice')}>Need more practice</button>
+            <button className="btn warn" onClick={() => doRate('practice')}>Need practice</button>
             <button className="btn ok" onClick={() => doRate('understood')}>Understood</button>
           </div>}
           <p className="muted small center">{queue.length} card{queue.length === 1 ? '' : 's'} left in this session</p>
         </div>
       ) : (
-        <div className="card center"><h3>Session complete 🎉</h3><p>No more cards {onlyDue ? 'are due right now' : 'in this deck'}. Untick “Only cards that are due” to keep practising.</p></div>
+        <div className="card center"><h3>All done for now 🎉</h3><p className="muted">{onlyDue ? 'No more cards are due. Come back later, or keep going now.' : 'You went through every card.'}</p><button className="btn primary" onClick={() => { setOnlyDue(false); start(deck, false); }}>Practise all cards anyway</button></div>
       )}
-      <div className="card"><h4>Your boxes</h4><p className="small muted">Box 0 = difficult; higher boxes = known for longer.</p><div className="boxes">{boxes.map((n, b) => <div key={b}><b>{n}</b><small>Box {b}</small></div>)}</div></div>
     </div>
   );
 }
@@ -126,9 +141,11 @@ export function Simulators() {
   const S = SIMS.find((s) => s.id === tab);
   return (
     <div className="page">
-      <h1>Accounting simulators</h1>
-      <p className="lead">Learn by doing. Change numbers, make choices and get instant feedback.</p>
-      <div className="tabs" role="tablist">{SIMS.map((s) => <button key={s.id} role="tab" aria-selected={tab === s.id} className={`tab ${tab === s.id ? 'active' : ''}`} onClick={() => setTab(s.id)}>{s.label}</button>)}</div>
+      <div className="crumbs"><Link to="/practice">← Practice</Link></div>
+      <h1>Simulators</h1>
+      <label className="block-label">Choose a simulator
+        <select id="sim-select" value={tab} onChange={(e) => setTab(e.target.value)}>{SIMS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
+      </label>
       <p className="muted">{S.text}</p>
       <S.C key={tab} />
     </div>
@@ -157,7 +174,8 @@ export function MockExam() {
   if (!qs) {
     return (
       <div className="page">
-        <h1>Mock examination</h1>
+        <div className="crumbs"><Link to="/practice">← Practice</Link></div>
+        <h1>Mock exam</h1>
         <div className="card">
           <p>25 questions drawn at random: <b>8 easy</b>, <b>10 intermediate</b> and <b>7 hard</b>. They mix your own assignment’s figures with new scenarios you have not seen. You get your result at the end, with explanations and a topic-by-topic breakdown.</p>
           <p className="muted small">Tip: have a calculator ready. Amounts can be typed with or without “$” and commas.</p>
@@ -170,7 +188,7 @@ export function MockExam() {
   const answered = qs.filter((q) => resp[q.id] !== undefined && resp[q.id] !== '' && (q.type !== 'match' || q.pairs.every(([l]) => resp[q.id]?.[l]))).length;
   return (
     <div className="page">
-      <h1>Mock examination</h1>
+      <h1>Mock exam</h1>
       {result && (
         <div className="card">
           <h2>Your result: {result.score} / {result.total} ({Math.round((result.score / result.total) * 100)}%)</h2>
@@ -185,8 +203,7 @@ export function MockExam() {
         const ok = result && checkAnswer(q, resp[q.id]);
         return (
           <div key={q.id} className={`card exam-q ${result ? (ok ? 'right' : 'wrong') : ''}`}>
-            <div className="q-meta"><span className="pill">Q{i + 1}</span><span className="pill ghost">{TOPICS[q.topic]}</span><span className={`pill diff d${q.diff || 2}`}>{['', 'Easy', 'Intermediate', 'Hard'][q.diff || 2]}</span></div>
-            <p className="q-text"><Inline text={q.q} /></p>
+            <p className="q-text"><span className="qnum">{i + 1}.</span> <Inline text={q.q} /></p>
             <ExamInput q={q} value={resp[q.id]} onChange={(v) => setResp((r) => ({ ...r, [q.id]: v }))} locked={!!result} />
             {result && <div className={`feedback ${ok ? 'ok' : 'bad'}`}><strong>{ok ? '✓ Correct' : `✗ Correct answer: ${correctText(q)}`}</strong><p><Inline text={q.explain} /></p></div>}
           </div>

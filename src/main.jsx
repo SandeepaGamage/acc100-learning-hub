@@ -3,10 +3,10 @@ import ReactDOM from 'react-dom/client';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ProgressProvider } from './lib/progress.jsx';
 import { Layout } from './components/Layout.jsx';
-import { Dashboard, StartLearning } from './pages/Home.jsx';
+import { Dashboard } from './pages/Home.jsx';
 import { LessonList, LessonPage } from './pages/Lessons.jsx';
 import { AssignmentHome, TaskPage } from './pages/Assignment.jsx';
-import { Practice, Flashcards, Simulators, MockExam } from './pages/Practice.jsx';
+import { PracticeHub, Practice, Flashcards, Simulators, MockExam } from './pages/Practice.jsx';
 import { YouTubeGuide, Glossary, MyProgress } from './pages/Reference.jsx';
 import './styles.css';
 
@@ -19,12 +19,14 @@ function App() {
         <Layout>
           <Routes>
             <Route path="/" element={<Dashboard />} />
-            <Route path="/start" element={<StartLearning />} />
+            <Route path="/start" element={<Navigate to="/" replace />} />
+            <Route path="/lessons" element={<LessonList />} />
             <Route path="/learn/:levelKey" element={<LessonList />} />
             <Route path="/lesson/:id" element={<LessonPage />} />
             <Route path="/assignment" element={<AssignmentHome />} />
             <Route path="/assignment/:taskId" element={<TaskPage />} />
-            <Route path="/practice" element={<Practice />} />
+            <Route path="/practice" element={<PracticeHub />} />
+            <Route path="/quiz" element={<Practice />} />
             <Route path="/flashcards" element={<Flashcards />} />
             <Route path="/simulators" element={<Simulators />} />
             <Route path="/exam" element={<MockExam />} />

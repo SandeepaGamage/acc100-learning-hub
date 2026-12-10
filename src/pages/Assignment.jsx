@@ -8,31 +8,35 @@ import { JournalEntry, LedgerViewer, TBView, WorksheetView, StatementIS, Stateme
 import { Diagram } from '../components/Diagrams.jsx';
 import { QuestionCard } from '../components/Quiz.jsx';
 import { VivaCards, Judgements } from '../components/widgets/Tools.jsx';
-import { LevelTag } from '../components/Layout.jsx';
 
 export function AssignmentHome() {
   const { state } = useProgress();
   return (
-    <div className="page">
-      <h1>Understand my assignment</h1>
-      <p className="lead">ACC100 Assessment 2 – Accounting practice set for <b>R‑Logistics Pty Ltd</b>, October 2025 (sole trader, periodic inventory). This section follows the exact structure of the assignment: Part A tasks 1–7, then Part B (presentation and viva).</p>
-      <div className="card">
+    <div className="page narrow">
+      <h1>My assignment</h1>
+      <p className="lead">Go through the tasks in the same order as your assignment. Each one explains the question, then shows the answer step by step.</p>
+      <div className="card soft">
         <h3>The business in one minute</h3>
         <p>Rafiq Hassan starts R-Logistics on 1 October 2025 with $180,000 cash and $30,000 of equipment, borrows $60,000, buys $95,000 of goods, sells $112,000, and pays or owes various running costs. By 31 October the business has <b>{money(BASE.bs.totalAssets)}</b> of assets, owes <b>{money(BASE.bs.totalLiabilities)}</b>, and made a <b>net loss of {money(-BASE.is.netProfit)}</b>.</p>
       </div>
-      <div className="task-grid">
-        {TASKS.map((t) => (
-          <Link key={t.id} to={`/assignment/${t.id}`} className={`card task-card ${state.tasks[t.id]?.understood ? 'done' : ''}`}>
-            <span className="pill">{t.part === 'B' ? 'Part B' : `Part A · Task ${t.number}`}</span>
-            <h3>{t.title}</h3>
-            <p className="muted">{t.plain}</p>
-            <span className="small">{state.tasks[t.id]?.understood ? '✓ Understood' : 'Open walkthrough →'}</span>
-          </Link>
-        ))}
-      </div>
-      <h2>Assumptions made in the assignment</h2>
-      <p>The question leaves some things open. These are the judgement calls in your workbook, why they were made, and how the result would change.</p>
-      <Judgements />
+      <ol className="lesson-list">
+        {TASKS.map((t) => {
+          const done = state.tasks[t.id]?.understood;
+          return (
+            <li key={t.id}>
+              <Link to={`/assignment/${t.id}`} className={done ? 'done' : ''}>
+                <span className="num">{done ? '✓' : t.part === 'B' ? 'B' : t.number}</span>
+                <span className="lt"><b>{t.part === 'B' ? 'Part B: ' : ''}{t.title}</b><small>{t.plain}</small></span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      <details className="card">
+        <summary>Assumptions made in the assignment (read before your viva)</summary>
+        <p>The question leaves some things open. These are the judgement calls in your workbook, why they were made, and how the result would change.</p>
+        <Judgements />
+      </details>
     </div>
   );
 }
@@ -86,8 +90,8 @@ export function TaskPage() {
   const idx = TASKS.indexOf(t);
   const points = ts.points || [];
   return (
-    <article className="page task">
-      <div className="crumbs"><Link to="/assignment">Understand my assignment</Link></div>
+    <article className="page narrow task">
+      <div className="crumbs"><Link to="/assignment">← My assignment</Link></div>
       <h1>{t.part === 'B' ? 'Part B' : `Task ${t.number}`}: {t.title}</h1>
 
       <section className="lsec"><h2>A. Original question</h2>
@@ -100,7 +104,7 @@ export function TaskPage() {
       <section className="lsec"><h2>B. What is this question asking?</h2><p className="plain">{t.plain}</p></section>
 
       <section className="lsec"><h2>C. Knowledge required</h2>
-        <ul className="req-list">{lessons.map((l) => <li key={l.id}><Link to={`/lesson/${l.id}`}>{l.title}</Link> <LevelTag level={l.level} /> {state.lessons[l.id]?.done ? <span className="pill ok">✓ done</span> : <span className="pill ghost">not yet</span>}</li>)}</ul>
+        <ul className="req-list">{lessons.map((l) => <li key={l.id}><Link to={`/lesson/${l.id}`}>{l.title}</Link> {state.lessons[l.id]?.done ? <span className="done-note">✓ done</span> : <span className="muted small">(not done yet)</span>}</li>)}</ul>
       </section>
 
       <section className="lsec"><h2>D. Learn the concepts first</h2>

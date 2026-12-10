@@ -9,20 +9,17 @@ It is a static React + Vite site that runs on **GitHub Pages**. It needs no serv
 
 ## What is inside
 
-| Section | What it does |
+The interface is deliberately simple: seven menu items on a computer and a bottom tab bar on a phone.
+
+| Menu | What it does |
 |---|---|
-| Dashboard | Lessons done/remaining, quiz accuracy, weakest and strongest topics, flashcards due, tasks understood, study streak, time spent |
-| Start Learning | The recommended learning path and what the Foundation / Assignment / Beyond labels mean |
-| Accounting Fundamentals | 9 Level 1 lessons (foundation knowledge) |
-| Assignment Lessons | 17 Level 2 lessons (what the assignment directly needs) + 7 Level 3 “Beyond” lessons |
-| Understand My Assignment | Part A Tasks 1–7 and Part B. Each has sections A–I: original question → plain English → knowledge required → learn first → step-by-step solution → why correct → what could go wrong → test yourself → explain it in your own words |
-| Practice & Quizzes | 124 questions in six formats (MCQ, true/false, fill-in, matching, calculation, scenario). Includes mistake review and weak-topic practice |
-| Flashcards | 127 cards using spaced repetition (Difficult / Need more practice / Understood) |
-| Accounting Simulators | Accounting equation, debit & credit, journal entries, account classification (drag & drop), build the income statement / balance sheet, discount calculator, adjustment generator, scenario explorer, ledger explorer |
-| Mock Examination | 25 random questions (8 easy, 10 intermediate, 7 hard) with topic-by-topic results |
-| YouTube Learning Guide | Verified YouTube videos in viewing order, plus labelled search links. The same guide is downloadable as PDF and Markdown |
-| Glossary | 87 terms, each in plain English with the formal definition. Terms are clickable inside lessons |
-| My Progress | Lesson checklist, topic accuracy, exam history, and export / import / reset of progress |
+| Home | Your next step, one progress bar and a three-step guide to the site |
+| Lessons | 33 lessons in order: Part 1 the basics (9), Part 2 what the assignment uses (17), Part 3 extra for exams and the viva (7). Each lesson has a plain-English explanation, an example, the R-Logistics numbers worked step by step, common mistakes and a short check. Underlined words open the glossary |
+| My Assignment | Part A Tasks 1–7 and Part B. Each task goes: original question → plain English → what to learn first → step-by-step solution → why it is correct → common mistakes → a practice question → explain it in your own words. The assumptions made in the assignment are listed there too |
+| Practice | Four choices: Quick quiz (124 questions; wrong answers come with an explanation and a similar question), Flashcards (127 cards with spaced repetition), Simulators (10 hands-on tools) and Mock exam (25 questions with a result by topic) |
+| Videos | Verified YouTube videos in viewing order, also downloadable as a PDF |
+| Glossary | 87 accounting terms in plain English |
+| My Progress | Lessons done, quiz accuracy, weak and strong topics, flashcards due, streak, time spent, and export / import / reset |
 
 ### Accuracy
 

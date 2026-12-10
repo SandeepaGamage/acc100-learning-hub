@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4173/'
 CHROME = sys.argv[2] if len(sys.argv) > 2 else None
-ROUTES = ['', 'start', 'learn/fundamentals', 'learn/assignment', 'learn/beyond', 'assignment', 'practice', 'flashcards', 'simulators', 'exam', 'youtube', 'glossary', 'progress']
+ROUTES = ['', 'lessons', 'assignment', 'practice', 'quiz', 'flashcards', 'simulators', 'exam', 'youtube', 'glossary', 'progress']
 results, errors = [], []
 
 def ok(name, cond):
@@ -44,11 +44,12 @@ with sync_playwright() as p:
     q = page.locator('form.qcard').first
     q.locator('button.option').first.click(); q.get_by_role('button', name='Check answer').click()
     ok('quiz gives feedback', q.locator('.feedback').count() == 1)
-    page.get_by_role('button', name=re.compile('Mark lesson as completed')).click()
-    page.reload(); page.wait_for_timeout(300)
-    ok('lesson completion persists after refresh', page.locator('text=✓ Completed').count() > 0)
+    page.get_by_role('button', name=re.compile('Done – next lesson')).click(); page.wait_for_timeout(200)
+    ok('“Done – next lesson” moves on', '/lesson/f-cashcredit' in page.url)
+    page.goto(BASE + '#/lesson/f-drcr'); page.reload(); page.wait_for_timeout(300)
+    ok('lesson completion persists after refresh', page.locator('.done-note').count() > 0)
     page.goto(BASE + '#/'); page.wait_for_timeout(200)
-    ok('dashboard counts completed lesson', 'Completed' in page.locator('.stats').inner_text())
+    ok('home shows lesson progress', '1 of 33 lessons done' in page.inner_text('main'))
 
     # wrong answer → try a similar question
     page.goto(BASE + '#/lesson/f-equation'); page.wait_for_timeout(200)
@@ -70,17 +71,18 @@ with sync_playwright() as p:
 
     # simulators: open every tab
     page.goto(BASE + '#/simulators'); page.wait_for_timeout(200)
-    tabs = page.locator('button.tab')
-    for i in range(tabs.count()):
-        tabs.nth(i).click(); page.wait_for_timeout(120)
-    ok('all simulator tabs open', tabs.count() == 10)
-    tabs.nth(0).click(); page.get_by_role('button', name='Apply').click()
+    sel = page.locator('#sim-select')
+    vals = sel.locator('option').evaluate_all('os => os.map(o => o.value)')
+    for v in vals:
+        sel.select_option(v); page.wait_for_timeout(120)
+    ok('all simulators open', len(vals) == 10)
+    sel.select_option('equation'); page.get_by_role('button', name='Apply').click()
     ok('equation simulator balances', 'The equation balances' in page.inner_text('main'))
-    tabs.nth(8).click(); page.locator('input[type=number]').first.fill('10000'); page.wait_for_timeout(150)
+    sel.select_option('scenario'); page.locator('input[type=number]').first.fill('10000'); page.wait_for_timeout(150)
     ok('scenario explorer recalculates (profit $6,946.67)', '$6,946.67' in page.inner_text('main'))
 
     # journal simulator: enter the correct answer for scenario 1
-    tabs.nth(2).click(); page.wait_for_timeout(150)
+    sel.select_option('journal'); page.wait_for_timeout(150)
     rows = page.locator('table.je-input tbody tr')
     rows.nth(0).locator('select').select_option('Cash'); rows.nth(0).locator('input').nth(0).fill('15000')
     rows.nth(1).locator('select').select_option("Owner's Capital"); rows.nth(1).locator('input').nth(1).fill('15000')
@@ -100,22 +102,24 @@ with sync_playwright() as p:
 
     # dark mode + progress page persistence
     page.goto(BASE + '#/progress'); page.wait_for_timeout(150)
-    page.locator('.theme-side').click(); page.reload(); page.wait_for_timeout(200)
+    page.locator('.theme-btn').click(); page.reload(); page.wait_for_timeout(200)
     ok('dark mode persists', page.evaluate("document.documentElement.dataset.theme") == 'dark')
 
     # mobile layout
     m = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True).new_page()
     m.on('pageerror', lambda e: errors.append(str(e)))
     m.goto(BASE + '#/'); m.wait_for_timeout(300)
-    ok('mobile menu button visible', m.locator('.menu-btn').is_visible())
-    m.locator('.menu-btn').click(); m.wait_for_timeout(300)
-    ok('mobile menu opens', m.locator('.sidebar.open').count() == 1)
+    ok('mobile bottom tab bar visible', m.locator('.tabbar').is_visible())
+    m.screenshot(path='/tmp/mobile-home.png')
+    m.get_by_role('button', name='More').click(); m.wait_for_timeout(200)
+    ok('mobile “More” sheet opens', m.locator('.more-sheet').is_visible())
     m.screenshot(path='/tmp/mobile-menu.png')
-    m.locator('.sidebar .nav-link', has_text='Understand My Assignment').click(); m.wait_for_timeout(300)
+    m.locator('.tabbar .tab-link', has_text='Assignment').click(); m.wait_for_timeout(300)
     widths = m.evaluate("document.documentElement.scrollWidth")
     ok(f'no horizontal overflow on mobile (scrollWidth={widths})', widths <= 392)
     m.screenshot(path='/tmp/mobile-assignment.png', full_page=False)
     page.goto(BASE + '#/'); page.wait_for_timeout(200); page.screenshot(path='/tmp/desktop-dashboard.png')
+    page.goto(BASE + '#/lessons'); page.wait_for_timeout(200); page.screenshot(path='/tmp/desktop-lessons.png')
     page.goto(BASE + '#/lesson/a-inventory'); page.wait_for_timeout(200); page.screenshot(path='/tmp/desktop-lesson.png', full_page=False)
     b.close()
 

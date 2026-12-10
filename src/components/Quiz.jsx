@@ -1,10 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { useProgress } from '../lib/progress.jsx';
-import { similarQuestion, shuffle, TOPICS } from '../data/curriculum.js';
+import { similarQuestion, shuffle } from '../data/curriculum.js';
 import { Inline } from './RichText.jsx';
 
 const isNumeric = (q) => q.type === 'numeric' || (q.type === 'scenario' && q.numeric);
-const TYPE_LABEL = { mcq: 'Multiple choice', tf: 'True or false', fill: 'Fill in the blank', numeric: 'Calculation', match: 'Matching', scenario: 'Scenario' };
 
 export function checkAnswer(q, resp) {
   if (resp === undefined || resp === null || resp === '') return false;
@@ -93,16 +92,14 @@ export function QuestionCard({ question, onDone, compact = false, examMode = fal
 
   return (
     <form className={`qcard ${compact ? 'compact' : ''}`} onSubmit={submit}>
-      <div className="q-meta"><span className="pill">{TYPE_LABEL[q.type] || 'Question'}</span><span className="pill ghost">{TOPICS[q.topic] || q.topic}</span><span className={`pill diff d${q.diff || 2}`}>{['', 'Easy', 'Intermediate', 'Hard'][q.diff || 2]}</span></div>
       <p className="q-text"><Inline text={q.q} /></p>
       <Input q={q} resp={resp} setResp={setResp} locked={result !== null} />
       {result === null && <button className="btn primary" type="submit" disabled={!ready}>Check answer</button>}
       {result !== null && !examMode && (
         <div className={`feedback ${result ? 'ok' : 'bad'}`} role="status">
-          <strong>{result ? '✓ Correct!' : '✗ Not quite.'}</strong>
+          <strong>{result ? '✓ Correct!' : '✗ Not quite – that’s fine, here’s why.'}</strong>
           {!result && <p className="correct-line">Correct answer: <b>{correctText(q)}</b></p>}
           <p><Inline text={q.explain} /></p>
-          {!result && <p className="hint">Why it matters: mistakes like this are tracked so the hub can show your weak topics and bring this idea back for revision.</p>}
           <div className="row gap">
             {!result && <button type="button" className="btn" onClick={() => loadQuestion(q)}>Try again</button>}
             {!result && <button type="button" className="btn" onClick={similar}>Try a similar question</button>}
@@ -133,7 +130,7 @@ export function QuizRunner({ questions, title, onFinish }) {
   }
   return (
     <div>
-      <div className="quiz-head"><span>{title}</span><span>Question {i + 1} of {questions.length} · Score {score}</span></div>
+      <div className="quiz-head"><span>Question {i + 1} of {questions.length}</span><span>Score {score}</span></div>
       <div className="bar"><span style={{ width: `${(i / questions.length) * 100}%` }} /></div>
       <QuestionCard key={questions[i].id + i} question={questions[i]} onAnswer={(_, ok) => { if (!first.current.has(i)) { first.current.add(i); if (ok) setScore((s) => s + 1); } }} onDone={() => (i + 1 < questions.length ? setI(i + 1) : setDone(true))} />
     </div>

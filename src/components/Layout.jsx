@@ -2,58 +2,57 @@ import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useProgress } from '../lib/progress.jsx';
 
+// Seven plain menu items. Flashcards, simulators and the mock exam live inside "Practice".
 export const NAV = [
-  { to: '/', label: 'Dashboard', icon: '◧' },
-  { to: '/start', label: 'Start Learning', icon: '➜' },
-  { to: '/learn/fundamentals', label: 'Accounting Fundamentals', icon: '①' },
-  { to: '/learn/assignment', label: 'Assignment Lessons', icon: '②' },
-  { to: '/assignment', label: 'Understand My Assignment', icon: '★' },
-  { to: '/practice', label: 'Practice & Quizzes', icon: '?' },
-  { to: '/flashcards', label: 'Flashcards', icon: '▤' },
-  { to: '/simulators', label: 'Accounting Simulators', icon: '⚙' },
-  { to: '/exam', label: 'Mock Examination', icon: '✎' },
-  { to: '/youtube', label: 'YouTube Learning Guide', icon: '▶' },
-  { to: '/glossary', label: 'Glossary', icon: 'A–Z' },
-  { to: '/progress', label: 'My Progress', icon: '▲' },
+  { to: '/', label: 'Home', match: (p) => p === '/' },
+  { to: '/lessons', label: 'Lessons', match: (p) => p.startsWith('/lesson') || p.startsWith('/learn') },
+  { to: '/assignment', label: 'My Assignment', short: 'Assignment', match: (p) => p.startsWith('/assignment') },
+  { to: '/practice', label: 'Practice', match: (p) => ['/practice', '/quiz', '/flashcards', '/simulators', '/exam'].some((x) => p.startsWith(x)) },
+  { to: '/youtube', label: 'Videos', match: (p) => p.startsWith('/youtube') },
+  { to: '/glossary', label: 'Glossary', match: (p) => p.startsWith('/glossary') },
+  { to: '/progress', label: 'My Progress', match: (p) => p.startsWith('/progress') },
 ];
+const TABS = NAV.slice(0, 4); // phone bottom bar
 
 export function Layout({ children }) {
   const { state, setTheme } = useProgress();
-  const [open, setOpen] = useState(false);
-  const loc = useLocation();
-  useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [loc.pathname]);
+  const [more, setMore] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => { setMore(false); window.scrollTo(0, 0); }, [pathname]);
   const dark = state.settings?.theme === 'dark';
+  const toggle = () => setTheme(dark ? 'light' : 'dark');
   return (
     <div className="app">
       <a className="skip" href="#main">Skip to content</a>
-      <header className="topbar">
-        <button className="menu-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(!open)}>☰</button>
-        <span className="brand">ACC100 <b>Learning Hub</b></span>
-        <button className="btn sm ghost" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label="Toggle dark mode">{dark ? '☀ Light' : '☾ Dark'}</button>
-      </header>
-      <nav className={`sidebar ${open ? 'open' : ''}`} aria-label="Main">
-        <div className="side-brand"><span className="logo">Dr|Cr</span><div><b>ACC100 Learning Hub</b><small>R-Logistics · October 2025</small></div></div>
-        {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-            <span className="nav-ic">{n.icon}</span>{n.label}
-          </NavLink>
-        ))}
-        <button className="btn sm ghost theme-side" onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? '☀ Light mode' : '☾ Dark mode'}</button>
-        <p className="side-note">Progress is saved in this browser on this device only.</p>
+      <nav className="sidebar" aria-label="Main">
+        <div className="brand"><b>ACC100</b> Learning Hub</div>
+        {NAV.map((n) => <NavLink key={n.to} to={n.to} className={`nav-link ${n.match(pathname) ? 'active' : ''}`}>{n.label}</NavLink>)}
+        <button className="link-btn theme-btn" onClick={toggle}>{dark ? 'Light mode' : 'Dark mode'}</button>
       </nav>
-      {open && <div className="scrim" onClick={() => setOpen(false)} />}
+
       <main id="main" className="main">{children}</main>
+
+      <nav className="tabbar" aria-label="Main">
+        {TABS.map((n) => <NavLink key={n.to} to={n.to} className={`tab-link ${n.match(pathname) ? 'active' : ''}`}>{n.short || n.label}</NavLink>)}
+        <button className={`tab-link ${more ? 'active' : ''}`} onClick={() => setMore(!more)} aria-expanded={more}>More</button>
+      </nav>
+      {more && (
+        <div className="more-sheet" role="dialog" aria-label="More">
+          {NAV.slice(4).map((n) => <NavLink key={n.to} to={n.to} className="more-link">{n.label}</NavLink>)}
+          <button className="more-link" onClick={toggle}>{dark ? 'Light mode' : 'Dark mode'}</button>
+        </div>
+      )}
     </div>
   );
 }
 
-export const LevelTag = ({ level }) => <span className={`tag lvl${level}`}>{['', 'Foundation', 'Assignment', 'Beyond'][level]}</span>;
+export const LevelTag = ({ level }) => <span className={`tag lvl${level}`}>{['', 'Basics', 'Assignment', 'Extra'][level]}</span>;
 
 export function ProgressBar({ value, label }) {
   const pct = Math.round(value * 100);
   return (
     <div className="pbar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <span style={{ width: `${pct}%` }} /><em>{pct}%</em>
+      <span style={{ width: `${pct}%` }} />
     </div>
   );
 }
